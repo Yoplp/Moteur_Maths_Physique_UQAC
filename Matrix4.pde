@@ -32,11 +32,6 @@ class Matrix4 {
     return this;
   }
 
-  Matrix4 setEchelle(Vecteur3D s) {
-    setIdentite();
-    m[0] = s.x; m[5] = s.y; m[10] = s.z;
-    return this;
-  }
 
   // ---------- Accès ----------
   Matrix3 getMatrix3() {
@@ -45,71 +40,18 @@ class Matrix4 {
                        m[8], m[9], m[10]);
   }
 
-  Vecteur3D getTranslation() {
-    return new Vecteur3D(m[3], m[7], m[11]);
-  }
-
   /** i-ème colonne de la partie linéaire (0, 1, 2 : axes de l'objet dans le repère monde). */
   Vecteur3D getAxe(int i) {
     return new Vecteur3D(m[i], m[4 + i], m[8 + i]);
   }
-
-
-  // matrice * matrice
-  Matrix4 mult(Matrix4 o) {
-    Matrix4 r = new Matrix4();
-    for (int i = 0; i < 3; i++) {
-      for (int j = 0; j < 3; j++) {
-        r.m[4 * i + j] = m[4 * i] * o.m[j] + m[4 * i + 1] * o.m[4 + j] + m[4 * i + 2] * o.m[8 + j];
-      }
-      // Translation : R1 * t2 + t1
-      r.m[4 * i + 3] = m[4 * i] * o.m[3] + m[4 * i + 1] * o.m[7] + m[4 * i + 2] * o.m[11] + m[4 * i + 3];
-    }
-    return r;
-  }
-
-  // Transforme un POINT (position) : R p + t. 
+  
+  // Transforme un POINT (position) : R p + t.
   Vecteur3D mult(Vecteur3D p) {
     return new Vecteur3D(
       m[0] * p.x + m[1] * p.y + m[2] * p.z + m[3],
       m[4] * p.x + m[5] * p.y + m[6] * p.z + m[7],
       m[8] * p.x + m[9] * p.y + m[10] * p.z + m[11]
     );
-  }
-
-  // Transforme une DIRECTION : R d (la translation est ignorée, i.e. composante homogène w = 0). 
-  Vecteur3D multDirection(Vecteur3D d) {
-    return new Vecteur3D(
-      m[0] * d.x + m[1] * d.y + m[2] * d.z,
-      m[4] * d.x + m[5] * d.y + m[6] * d.z,
-      m[8] * d.x + m[9] * d.y + m[10] * d.z
-    );
-  }
-
-  float determinant() {
-    return getMatrix3().determinant();
-  }
-
-  // Inversion 
-  Matrix4 inverse() {
-    Matrix3 Rinv = getMatrix3().inverse();     
-    Matrix4 r = new Matrix4();
-    r.setMatrix3(Rinv);
-    Vecteur3D t = Rinv.mult(getTranslation());
-    return r.setTranslation(t.multiplier(-1));
-  }
-
-  /**
-   * Raccourci pour un corps rigide (partie linéaire orthonormée) : applique l'inverse
-   * de la transformation à un point (monde -> objet) sans calculer l'inverse complet : R^T (p - t).
-   */
-  Vecteur3D multInversePoint(Vecteur3D p) {
-    Vecteur3D d = p.soustraire(getTranslation());
-    return getMatrix3().transposee().mult(d);
-  }
-
-  Vecteur3D multInverseDirection(Vecteur3D d) {
-    return getMatrix3().transposee().mult(d);
   }
 
   // ---------- Intégration avec Processing ----------

@@ -112,21 +112,16 @@ void lancer() {
 }
 
 
-// Un pas de l'intégrateur. Pas de collisions dans cette phase : le vol s'arrête quand
-// le centre de masse redescend à sa hauteur de départ.
+// Simulation physique
 void etapePhysique(float dt) {
   if (lancerEnAttente) {
-    // L'impulsion J est donnée en un seul pas (F = J / dt) et répartie en deux forces.
-    // Principe de d'Alembert : les forces et les torques s'additionnent.
-    //  - (1 - FRACTION_COIN) J au centre de masse : lance le cube sans le faire tourner ;
-    //  - FRACTION_COIN J au point choisi : pousse aussi le centre de masse et produit tau = r x F.
-    // Le centre de masse reçoit toujours J en entier (même parabole), seule la rotation est plus lente.
-    Vecteur3D impulsion = directionLancer.multiplier(IMPULSION_LANCER);
-    Vecteur3D impulsionCoin = impulsion.multiplier(FRACTION_COIN);
+    // Impulsion : F = J / dt 
+    Vecteur3D impulsion = directionLancer.multiplier(IMPULSION_LANCER); // Direction de l'impulsion
+    Vecteur3D impulsionCoin = impulsion.multiplier(FRACTION_COIN); // impulsion appliquée au coin
     Vecteur3D pointMonde = cube.pointLocalVersMonde(pointsLocaux[pointChoisi]);
-    impulsionAngulaire = pointMonde.soustraire(cube.position).produitVectoriel(impulsionCoin);
-    cube.ajouterForce(impulsion.soustraire(impulsionCoin).multiplier(1 / dt));
-    cube.ajouterForceAuPoint(impulsionCoin.multiplier(1 / dt), pointMonde);
+    impulsionAngulaire = pointMonde.soustraire(cube.position).produitVectoriel(impulsionCoin); // bras de levier × impulsion au coin (affichage seulement)
+    cube.ajouterForce(impulsion.soustraire(impulsionCoin).multiplier(1 / dt)); // 65 % au centre de masse
+    cube.ajouterForceAuPoint(impulsionCoin.multiplier(1 / dt), pointMonde); // le reste au point choisi
     lancerEnAttente = false;
   }
 

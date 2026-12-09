@@ -16,9 +16,9 @@ class CorpsRigide {
   Quaternion orientation;
   Vecteur3D rotation;              // vélocité angulaire w rad/s
   float amortissementAngulaire;    
-  Matrix3 tenseurInverseLocal;     // J^-1 dans le repère de l'objet : constant
+  Matrix3 tenseurInverseLocal;     // J^-1 dans le repère de l'objet
 
-  // Données dérivées, recalculées après chaque changement d'orientation 
+  // Transformations
   Matrix4 transformation;          // objet -> monde (rotation R puis translation p)
   Matrix3 tenseurInverseMonde;     // J^-1 monde = R J^-1 R^T
 
@@ -43,27 +43,21 @@ class CorpsRigide {
   // appelé dès que la position ou l'orientation change.
   void calculerDonneesDerivees() {
     orientation.normaliser();
-    transformation = orientation.toMatrix4(position);
-    // Le tenseur est connu dans le repère de l'objet : on le ramène dans le repère monde
-    tenseurInverseMonde = tenseurInverseLocal.versRepereMonde(transformation.getMatrix3());
+    transformation = orientation.toMatrix4(position); // Matrice de transformation [R | T]
+    tenseurInverseMonde = tenseurInverseLocal.versRepereMonde(transformation.getMatrix3()); // Calcul J_Monde = R x J^-1 x R^-1 (R matrice de rotation)
   }
 
 
-  // appliquée au centre de masse : aucune rotation induite.
+  // appliquée au centre de masse
   void ajouterForce(Vecteur3D force) {
     forceAccumulee = forceAccumulee.ajouter(force);
   }
 
-  // Force appliquée en un point du monde : elle contribue à F et produit un torque 
+  // appliquée en un point du monde (rotation induite)
   void ajouterForceAuPoint(Vecteur3D force, Vecteur3D pointMonde) {
-    Vecteur3D r = pointMonde.soustraire(position);
-    forceAccumulee = forceAccumulee.ajouter(force);
-    torqueAccumule = torqueAccumule.ajouter(r.produitVectoriel(force));
-  }
-
-  // Même chose avec un point exprimé dans le repère de l'objet (ex. un coin de la boîte).
-  void ajouterForceAuPointLocal(Vecteur3D force, Vecteur3D pointLocal) {
-    ajouterForceAuPoint(force, pointLocalVersMonde(pointLocal));
+    Vecteur3D r = pointMonde.soustraire(position); // Bras de levier (distance entre le point de contact et le centre de masse)
+    forceAccumulee = forceAccumulee.ajouter(force); // Force appliqueé pour déplacer l'objet
+    torqueAccumule = torqueAccumule.ajouter(r.produitVectoriel(force)); // τ = r × F (force de rotation)
   }
 
   void viderAccumulateurs() {
@@ -72,12 +66,8 @@ class CorpsRigide {
   }
 
   // Changements de repère
-  Vecteur3D pointLocalVersMonde(Vecteur3D pointLocal) {
+    Vecteur3D pointLocalVersMonde(Vecteur3D pointLocal) {
     return transformation.mult(pointLocal);
-  }
-
-  Vecteur3D directionLocaleVersMonde(Vecteur3D directionLocale) {
-    return transformation.multDirection(directionLocale);
   }
 
   // Intégrateur
@@ -89,15 +79,15 @@ class CorpsRigide {
 
     //  Accélérations linéaire et angulaire
     Vecteur3D a = acceleration.ajouter(forceAccumulee.multiplier(inverseMasse));
-    Vecteur3D alpha = tenseurInverseMonde.mult(torqueAccumule);
+    Vecteur3D alpha = tenseurInverseMonde.mult(torqueAccumule); // α = J^-1 x τ
 
     //  Vélocités : v = v * amort^dt + a dt   et   w = w * amort^dt + alpha dt
     velocite = velocite.multiplier(pow(amortissementLineaire, dt)).ajouter(a.multiplier(dt));
-    rotation = rotation.multiplier(pow(amortissementAngulaire, dt)).ajouter(alpha.multiplier(dt));
+    rotation = rotation.multiplier(pow(amortissementAngulaire, dt)).ajouter(alpha.multiplier(dt)); // ω' = ω + α · Δt (cours 8 page 5)
 
-    //  Position et orientation : p = p + v dt   et   q = q + 1/2 [0, w] q dt (puis normalisation)
+    //  Position et orientation : p = p + v x dt   et   q = q + 1/2 [0, w] q dt (puis normalisation)
     position = position.ajouter(velocite.multiplier(dt));
-    orientation.integrer(rotation, dt);
+    orientation.integrer(rotation, dt); // q = q + 1/2[0, w] x q x dt
 
     //  Matrice de transformation et tenseur d'inertie monde pour le prochain pas
     calculerDonneesDerivees();
