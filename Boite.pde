@@ -1,18 +1,35 @@
-
 // Boîte pleine (pavé) : corps rigide avec le tenseur d'inertie d'une boîte autour de son centre de masse
-class Boite extends CorpsRigide {
+class Boite extends Primitive {
   Vecteur3D demiDimensions;
+  float rayonSphereEnglobante;
 
   Boite(float masse, Vecteur3D demiDimensions, Vecteur3D position) {
-    super(masse, new Matrix3().setTenseurBoite(masse, demiDimensions), position);
+    super(new CorpsRigide(masse, new Matrix3().setTenseurBoite(masse, demiDimensions), position));
     this.demiDimensions = demiDimensions;
+    this.rayonEnglobant = demiDimensions.normeEuclidienne();   // sqrt(a² + b² + c²)
+  }
+  
+  SphereEnglobante getSphere() {
+    return new SphereEnglobante(position, rayonEnglobant);
+  }
+  
+  // Les 8 coins de la boîte en repère monde
+  Vecteur3D[] getSommets() {
+    Vecteur3D[] sommets = new Vecteur3D[8];
+    for (int i = 0; i < 8; i++) {
+      Vecteur3D local = new Vecteur3D(((i & 1) == 0 ? -1 : 1) * demiDimensions.x,
+                                      ((i & 2) == 0 ? -1 : 1) * demiDimensions.y,
+                                      ((i & 4) == 0 ? -1 : 1) * demiDimensions.z);
+      sommets[i] = corps.pointLocalVersMonde(local);
+    }
+    return sommets;
   }
 
   // Dessine la boîte avec notre propre Matrix4 
   void afficher(int opacite) {
     float a = demiDimensions.x, b = demiDimensions.y, c = demiDimensions.z;
     pushMatrix();
-    transformation.appliquer();
+    corps.transformation.appliquer();
     stroke(20);
     strokeWeight(2);
     beginShape(QUADS);
