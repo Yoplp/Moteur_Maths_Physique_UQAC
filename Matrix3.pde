@@ -26,7 +26,7 @@
       return set(1, 0, 0, 0, 1, 0, 0, 0, 1);
     }
   
-    // Matrice de rotation qui correspond à un quaternion. */
+    // Matrice de rotation qui correspond à un quaternion.
     Matrix3 setOrientation(Quaternion q) {
       float w = q.w, x = q.x, y = q.y, z = q.z;
       return set(

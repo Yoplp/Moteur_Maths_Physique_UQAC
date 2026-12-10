@@ -156,7 +156,7 @@ class TestMatrices {
     verifierQuaternion("testQuaternionIntegrationCours", attendu, q);
   }
 
-  //  Vérifications-
+  //  Vérifications
   void verifier(String nomTest, boolean condition, String detailEchec) {
     if (condition) {
       println("[SUCCÈS] " + nomTest);

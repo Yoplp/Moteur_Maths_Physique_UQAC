@@ -104,10 +104,11 @@ class DetecteurCollision {
     float penetrationMin = Float.POSITIVE_INFINITY;
     Vecteur3D normale = null;
 
-    for (Vecteur3D axe : axes) {
+    for (int i = 0; i < axes.size(); i++) {
+      Vecteur3D axe = axes.get(i);
 
-      // Ignore les produits d'axes parallèles
-      if (axe.normeCarre() < 1e-10f) {
+      // Ignore les produits d'axes (presque) parallèles : leur direction est trop imprécise
+      if (axe.normeCarre() < 1e-6f) {
         continue;
       }
 
@@ -126,8 +127,11 @@ class DetecteurCollision {
         return;
       }
 
-      // Conserve l'axe de pénétration minimale pour la résolution
-      if (penetration < penetrationMin) {
+      // Conserve l'axe de pénétration minimale pour la résolution.
+      // Les 6 premiers axes sont les normales des faces : un axe arête-arête (i >= 6) doit être
+      // nettement meilleur pour être retenu, sinon deux faces presque parallèles feraient osciller la normale.
+      float penetrationComparee = (i >= 6) ? penetration * 1.05f + 0.01f : penetration;
+      if (penetrationComparee < penetrationMin) {
         penetrationMin = penetration;
         normale = axe;
       }
@@ -142,18 +146,7 @@ class DetecteurCollision {
       normale = normale.multiplier(-1);
     }
 
-    // Points supports des deux boîtes dans les directions opposées
-    Vecteur3D pointA = getPointSupport(
-      a,
-      normale.multiplier(-1)
-      );
-
-    Vecteur3D pointB = getPointSupport(b, normale);
-
-    // Approximation du point de contact : milieu des deux points supports
-    Vecteur3D pointContact = pointA
-      .ajouter(pointB)
-      .multiplier(0.5f);
+    Vecteur3D pointContact = calculerPointContact(a, b, normale);
 
     // Aucun axe séparateur trouvé : génération du contact
     data.ajouterContact(new Contact(
@@ -164,5 +157,39 @@ class DetecteurCollision {
       penetrationMin,
       data.restitution
       ));
+  }
+
+  // Point de contact entre deux boîtes qui se chevauchent : moyenne des sommets de chaque boîte
+  // qui sont dans l'autre (sommet-face, arête-face ou face-face).
+  // Le milieu des deux points supports ne suffit pas : contre un grand mur, le point support du mur
+  // est le centre de sa face, loin du cube, et le contact se retrouvait hors du cube.
+  Vecteur3D calculerPointContact(Boite a, Boite b, Vecteur3D normale) {
+    float tolerance = 0.5f;
+    Vecteur3D somme = new Vecteur3D(0, 0, 0);
+    int nombre = 0;
+
+    for (Vecteur3D sommet : b.getSommets()) {
+      if (a.contientPoint(sommet, tolerance)) {
+        somme = somme.ajouter(sommet);
+        nombre++;
+      }
+    }
+    for (Vecteur3D sommet : a.getSommets()) {
+      if (b.contientPoint(sommet, tolerance)) {
+        somme = somme.ajouter(sommet);
+        nombre++;
+      }
+    }
+
+    if (nombre > 0) {
+      return somme.multiplier(1.0f / nombre);
+    }
+
+    // Arête contre arête : aucun sommet n'est dans l'autre boîte.
+    // On part du milieu des points supports et on le ramène dans la zone commune aux deux boîtes.
+    Vecteur3D milieu = getPointSupport(a, normale.multiplier(-1))
+      .ajouter(getPointSupport(b, normale))
+      .multiplier(0.5f);
+    return b.pointLePlusProche(a.pointLePlusProche(milieu));
   }
 }

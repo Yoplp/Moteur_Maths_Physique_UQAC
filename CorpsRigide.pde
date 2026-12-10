@@ -60,7 +60,7 @@ class CorpsRigide {
   // appliquée en un point du monde (rotation induite)
   void ajouterForceAuPoint(Vecteur3D force, Vecteur3D pointMonde) {
     Vecteur3D r = pointMonde.soustraire(position); // Bras de levier (distance entre le point de contact et le centre de masse)
-    forceAccumulee = forceAccumulee.ajouter(force); // Force appliqueé pour déplacer l'objet
+    forceAccumulee = forceAccumulee.ajouter(force); // Force appliquée pour déplacer l'objet
     torqueAccumule = torqueAccumule.ajouter(r.produitVectoriel(force)); // τ = r × F (force de rotation)
   }
 

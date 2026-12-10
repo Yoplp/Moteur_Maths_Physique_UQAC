@@ -54,7 +54,7 @@ class TestVecteur3D {
   void testSoustraire() {
     Vecteur3D v1 = new Vecteur3D(5, 5, 5);
     Vecteur3D v2 = new Vecteur3D(2, 3, 4);
-    Vecteur3D attendu = new Vecteur3D(3, 2, 1); // (5-2, 5-3 5-4)
+    Vecteur3D attendu = new Vecteur3D(3, 2, 1); // (5-2, 5-3, 5-4)
     verifierVector("testSoustraire", attendu, v1.soustraire(v2));
   }
 
@@ -82,7 +82,7 @@ class TestVecteur3D {
     verifierVector("testProduitVectoriel", attendu, v1.produitVectoriel(v2));
   }
 
-  // Méthodes utilitaires de vérification utilisation de EPSILON pour éviter des mini erreurs de mémoire
+  // Méthodes utilitaires de vérification : comparaison à EPSILON près, à cause des erreurs d'arrondi
   void verifierFloat(String nomTest, float attendu, float actuel) {
     if (abs(attendu - actuel) < EPSILON) {
       println("[SUCCÈS] " + nomTest);

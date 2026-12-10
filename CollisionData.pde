@@ -4,9 +4,11 @@ class CollisionData {
   ArrayList<Contact> contacts = new ArrayList<Contact>();
 
   float restitution = 0.4f; // Coefficient de restitution commun aux contacts (0 = sans rebond, 1 = élastique)
+  float frottement = 0.5f;  // Coefficient de frottement commun aux contacts (0 = glace)
 
   // Ajoute un contact détecté pendant la phase restreinte
   void ajouterContact(Contact contact) {
+    contact.frottement = frottement;
     contacts.add(contact);
   }
 

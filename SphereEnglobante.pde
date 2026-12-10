@@ -1,4 +1,4 @@
-// Sphere qui entoure un objet pour détecter les collisions
+// Sphère qui entoure un objet, pour la phase élargie de la détection des collisions
 
 class SphereEnglobante {
 

@@ -7,7 +7,8 @@ class OcTree {
   float demiCote;                  
   int profondeur;
   ArrayList<Boite> objets = new ArrayList<Boite>();
-  OcTree[] enfants; 
+  OcTree[] enfants;
+  int nbTests = 0;                 // tests sphère-sphère faits dans ce nœud (statistique pour le HUD)
   
   OcTree(Vecteur3D centre, float demiCote, int profondeur) {
     this.centre = centre;
@@ -104,11 +105,26 @@ class OcTree {
   
   // Test précis des sphères : seules les paires qui se chevauchent deviennent candidates
   void tester(Boite a, Boite b, ArrayList<PaireCandidate> paires) {
+    if (a.estFixe() && b.estFixe()) {
+      return;                      // deux objets fixes (murs, parois) ne peuvent pas entrer en collision
+    }
+    nbTests++;
     if (a.getSphere().chevauche(b.getSphere())) {
       paires.add(new PaireCandidate(a, b));
     }
   }
   
+  // Nombre total de tests sphère-sphère faits dans l'arbre, à comparer au nombre de paires sans octree
+  int compterTests() {
+    int total = nbTests;
+    if (enfants != null) {
+      for (OcTree enfant : enfants) {
+        total += enfant.compterTests();
+      }
+    }
+    return total;
+  }
+
   void dessiner() {
     boolean vide = objets.isEmpty();
     pushMatrix();

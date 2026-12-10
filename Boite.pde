@@ -1,4 +1,4 @@
-// Boîte pleine (pavé) : corps rigide avec le tenseur d'inertie d'une boîte autour de son centre de masse
+// Boîte pleine (pavé) : primitive de collision qui porte un corps rigide (tenseur d'inertie d'une boîte)
 class Boite extends Primitive {
   Vecteur3D demiDimensions;
   float rayonSphereEnglobante;
@@ -57,6 +57,25 @@ class Boite extends Primitive {
       corps.transformation.getAxe(1),
       corps.transformation.getAxe(2)
     };
+  }
+
+  // Le point p (repère monde) est-il dans la boîte, à la tolérance près ?
+  boolean contientPoint(Vecteur3D p, float tolerance) {
+    Vecteur3D[] axes = getAxes();
+    Vecteur3D d = p.soustraire(corps.position);
+    return abs(d.scalaire(axes[0])) <= demiDimensions.x + tolerance
+        && abs(d.scalaire(axes[1])) <= demiDimensions.y + tolerance
+        && abs(d.scalaire(axes[2])) <= demiDimensions.z + tolerance;
+  }
+
+  // Point de la boîte le plus proche de p : on borne ses coordonnées locales aux demi-dimensions
+  Vecteur3D pointLePlusProche(Vecteur3D p) {
+    Vecteur3D[] axes = getAxes();
+    Vecteur3D d = p.soustraire(corps.position);
+    float x = constrain(d.scalaire(axes[0]), -demiDimensions.x, demiDimensions.x);
+    float y = constrain(d.scalaire(axes[1]), -demiDimensions.y, demiDimensions.y);
+    float z = constrain(d.scalaire(axes[2]), -demiDimensions.z, demiDimensions.z);
+    return corps.position.ajouter(axes[0].multiplier(x)).ajouter(axes[1].multiplier(y)).ajouter(axes[2].multiplier(z));
   }
 
   // Demi-intervalle de projection de la boîte sur un axe unitaire (utilisé par le SAT)
