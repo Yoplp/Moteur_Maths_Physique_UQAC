@@ -6,11 +6,11 @@ class Boite extends Primitive {
   Boite(float masse, Vecteur3D demiDimensions, Vecteur3D position) {
     super(new CorpsRigide(masse, new Matrix3().setTenseurBoite(masse, demiDimensions), position));
     this.demiDimensions = demiDimensions;
-    this.rayonEnglobant = demiDimensions.normeEuclidienne();   // sqrt(a² + b² + c²)
+    this.rayonSphereEnglobante = demiDimensions.normeEuclidienne();   // sqrt(a² + b² + c²)
   }
   
   SphereEnglobante getSphere() {
-    return new SphereEnglobante(position, rayonEnglobant);
+    return new SphereEnglobante(corps.position, rayonSphereEnglobante);
   }
   
   // Les 8 coins de la boîte en repère monde

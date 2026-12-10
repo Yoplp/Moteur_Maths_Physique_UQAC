@@ -8,5 +8,4 @@ abstract class Primitive {
   boolean estFixe() {
     return corps == null || corps.inverseMasse <= 0;
   }
-  
 }

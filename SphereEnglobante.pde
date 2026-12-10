@@ -33,24 +33,3 @@ class SphereEnglobante {
   }
   
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-}

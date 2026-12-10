@@ -81,11 +81,11 @@ void reinitialiser() {
   directionLancer = directionHorizontale().multiplier(cos(elevation)).ajouter(new Vecteur3D(0, -sin(elevation), 0));
 
   cube = new Boite(MASSE, new Vecteur3D(DEMI_COTE, DEMI_COTE, DEMI_COTE), positionDepart);
-  cube.orientation = new Quaternion().setAxeAngle(new Vecteur3D(0, 1, 0), -radians(angleDirection));
-  cube.calculerDonneesDerivees();
-  cube.acceleration = new Vecteur3D(0, GRAVITE, 0);
-  cube.amortissementLineaire = AMORTISSEMENT_LINEAIRE;
-  cube.amortissementAngulaire = AMORTISSEMENT_ANGULAIRE;
+  cube.corps.orientation = new Quaternion().setAxeAngle(new Vecteur3D(0, 1, 0), -radians(angleDirection));
+  cube.corps.calculerDonneesDerivees();
+  cube.corps.acceleration = new Vecteur3D(0, GRAVITE, 0);
+  cube.corps.amortissementLineaire = AMORTISSEMENT_LINEAIRE;
+  cube.corps.amortissementAngulaire = AMORTISSEMENT_ANGULAIRE;
 
   traceCentre.clear();
   tracePoint.clear();
@@ -105,8 +105,8 @@ Vecteur3D directionHorizontale() {
 
 
 void lancer() {
-  traceCentre.add(cube.position);
-  tracePoint.add(cube.pointLocalVersMonde(pointsLocaux[pointChoisi]));
+  traceCentre.add(cube.corps.position);
+  tracePoint.add(cube.corps.pointLocalVersMonde(pointsLocaux[pointChoisi]));
   lancerEnAttente = true;
   etat = VOL;
 }
@@ -118,19 +118,19 @@ void etapePhysique(float dt) {
     // Impulsion : F = J / dt 
     Vecteur3D impulsion = directionLancer.multiplier(IMPULSION_LANCER); // Direction de l'impulsion
     Vecteur3D impulsionCoin = impulsion.multiplier(FRACTION_COIN); // impulsion appliquée au coin
-    Vecteur3D pointMonde = cube.pointLocalVersMonde(pointsLocaux[pointChoisi]);
-    impulsionAngulaire = pointMonde.soustraire(cube.position).produitVectoriel(impulsionCoin); // bras de levier × impulsion au coin (affichage seulement)
-    cube.ajouterForce(impulsion.soustraire(impulsionCoin).multiplier(1 / dt)); // 65 % au centre de masse
-    cube.ajouterForceAuPoint(impulsionCoin.multiplier(1 / dt), pointMonde); // le reste au point choisi
+    Vecteur3D pointMonde = cube.corps.pointLocalVersMonde(pointsLocaux[pointChoisi]);
+    impulsionAngulaire = pointMonde.soustraire(cube.corps.position).produitVectoriel(impulsionCoin); // bras de levier × impulsion au coin (affichage seulement)
+    cube.corps.ajouterForce(impulsion.soustraire(impulsionCoin).multiplier(1 / dt)); // 65 % au centre de masse
+    cube.corps.ajouterForceAuPoint(impulsionCoin.multiplier(1 / dt), pointMonde); // le reste au point choisi
     lancerEnAttente = false;
   }
 
-  cube.integrer(dt);
+  cube.corps.integrer(dt);
   tempsDeVol += dt;
-  traceCentre.add(cube.position);
-  tracePoint.add(cube.pointLocalVersMonde(pointsLocaux[pointChoisi]));
+  traceCentre.add(cube.corps.position);
+  tracePoint.add(cube.corps.pointLocalVersMonde(pointsLocaux[pointChoisi]));
 
-  if (cube.velocite.y > 0 && cube.position.y >= positionDepart.y) {
+  if (cube.corps.velocite.y > 0 && cube.corps.position.y >= positionDepart.y) {
     etat = ATTERRI;
   }
 }
@@ -215,13 +215,13 @@ void dessinerCourbe(ArrayList<Vecteur3D> points) {
 }
 
 void dessinerCentreDeMasse() {
-  Vecteur3D c = cube.position;
+  Vecteur3D c = cube.corps.position;
   // Axes locaux du cube = colonnes de la matrice de rotation R
   float longueur = DEMI_COTE * 1.6;
   strokeWeight(2);
   int[] couleurs = { color(220, 40, 40), color(40, 170, 60), color(40, 80, 220) };
   for (int i = 0; i < 3; i++) {
-    Vecteur3D bout = c.ajouter(cube.transformation.getAxe(i).multiplier(longueur));
+    Vecteur3D bout = c.ajouter(cube.corps.transformation.getAxe(i).multiplier(longueur));
     stroke(couleurs[i]);
     line(c.x, c.y, c.z, bout.x, bout.y, bout.z);
   }
@@ -235,7 +235,7 @@ void dessinerCentreDeMasse() {
 
 void dessinerPointApplication() {
   if (pointChoisi == 0) return;
-  Vecteur3D p = cube.pointLocalVersMonde(pointsLocaux[pointChoisi]);
+  Vecteur3D p = cube.corps.pointLocalVersMonde(pointsLocaux[pointChoisi]);
   noStroke();
   fill(245, 130, 0);
   pushMatrix();
@@ -246,7 +246,7 @@ void dessinerPointApplication() {
 
 // Prévisualisation : flèche orange qui pousse sur le point choisi, dans la direction du lancer
 void dessinerFleche() {
-  Vecteur3D pointe = cube.pointLocalVersMonde(pointsLocaux[pointChoisi]);
+  Vecteur3D pointe = cube.corps.pointLocalVersMonde(pointsLocaux[pointChoisi]);
   Vecteur3D queue = pointe.soustraire(directionLancer.multiplier(130));
   Vecteur3D base = pointe.soustraire(directionLancer.multiplier(24));
   // Deux vecteurs perpendiculaires à la flèche pour dessiner la pointe, quelle que soit la direction
@@ -270,7 +270,7 @@ void ligne(Vecteur3D a, Vecteur3D b) {
 // Position à l'écran des numéros des points (à faire pendant que la caméra 3D est active)
 void calculerEtiquettes() {
   for (int i = 0; i < pointsLocaux.length; i++) {
-    Vecteur3D p = cube.pointLocalVersMonde(pointsLocaux[i].multiplier(1.35));
+    Vecteur3D p = cube.corps.pointLocalVersMonde(pointsLocaux[i].multiplier(1.35));
     etiquettes[i][0] = screenX(p.x, p.y, p.z);
     etiquettes[i][1] = screenY(p.x, p.y, p.z);
   }
@@ -309,12 +309,12 @@ void dessinerHUD() {
     text("Choisis un point puis appuie sur ESPACE.", 24, 84);
   } else {
     text("Temps de vol : " + nf(tempsDeVol, 0, 2) + " s", 24, 86);
-    text("Centre de masse : " + formater(cube.position) + "    |v| = " + nf(cube.velocite.normeEuclidienne(), 0, 1) + " px/s", 24, 104);
-    text("Vélocité angulaire w : " + formater(cube.rotation) + "    |w| = " + nf(cube.rotation.normeEuclidienne(), 0, 2) + " rad/s", 24, 122);
+    text("Centre de masse : " + formater(cube.corps.position) + "    |v| = " + nf(cube.corps.velocite.normeEuclidienne(), 0, 1) + " px/s", 24, 104);
+    text("Vélocité angulaire w : " + formater(cube.corps.rotation) + "    |w| = " + nf(cube.corps.rotation.normeEuclidienne(), 0, 2) + " rad/s", 24, 122);
     text("Impulsion angulaire au lancer r x J : " + formater(impulsionAngulaire), 24, 140);
     if (etat == ATTERRI) {
-      float dx = cube.position.x - positionDepart.x;
-      float dz = cube.position.z - positionDepart.z;
+      float dx = cube.corps.position.x - positionDepart.x;
+      float dz = cube.corps.position.z - positionDepart.z;
       text("Portée mesurée : " + nf(sqrt(dx * dx + dz * dz), 0, 1) + " px   (théorique v0² sin(2a) / g : "
          + nf(porteeTheorique(), 0, 1) + " px)", 24, 162);
       text("R ou 0-4 pour relancer.", 24, 182);
