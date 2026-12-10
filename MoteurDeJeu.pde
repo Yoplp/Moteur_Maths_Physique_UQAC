@@ -1,5 +1,107 @@
+final float DT = 1.0f / 240;
+ArrayList<Boite> boites = new ArrayList<Boite>();
+Plan sol;
+OcTree octree;
+CollisionData data = new CollisionData();
+DetecteurCollision detecteur = new DetecteurCollision();
+ResolveurContact resolveur = new ResolveurContact();
+boolean afficherOctree = true;
 
+void setup() {
+  size(1000, 700, P3D);
+  frameRate(60);
+  reinitialiser();
+}
 
+void reinitialiser() {
+  boites.clear();
+  // Sol horizontal (Y positif vers le bas)
+  sol = new Plan(new Vecteur3D(0, 0, 0), new Vecteur3D(0, -1, 0));
+  // Mur fixe : masse nulle
+  boites.add(new Boite(0, new Vecteur3D(130, 100, 15), new Vecteur3D(0, -100, -220)));
+  data.vider();
+}
+
+// Crée et lance un cube vers le mur
+void lancer() {
+  Boite cube = new Boite(2, new Vecteur3D(30, 30, 30), new Vecteur3D(0, -30, 200));
+  // Évite de faire apparaître deux cubes au même endroit
+  for (Boite b : boites) {
+    if (cube.getSphere().chevauche(b.getSphere())) return;
+  }
+  cube.corps.acceleration = new Vecteur3D(0, 320, 0);
+  cube.corps.ajouterImpulsionAuPoint(new Vecteur3D(0, -300, -800), cube.corps.position);
+  boites.add(cube);
+}
+
+void genererContacts() {
+  data.vider();
+  // Phase élargie : reconstruction de l'octree
+  Vecteur3D centre = new Vecteur3D(0, -128, 0);
+  float demiCote = 512;
+  for (Boite b : boites) {
+    while (!b.getSphere().tientDansCube(centre, demiCote)) demiCote *= 2;
+  }
+  octree = new OcTree(centre, demiCote, 0);
+  for (Boite b : boites) octree.inserer(b);
+
+  // Phase restreinte : boîte-boîte pour les paires candidates, puis boîte-plan
+  for (PaireCandidate paire : octree.trouverPaires()) {
+    detecteur.boiteBoite(paire.a, paire.b, data);
+  }
+  for (Boite b : boites) detecteur.boitePlan(b, sol, data);
+}
+
+void etapePhysique() {
+  for (Boite b : boites) b.corps.integrer(DT);
+  genererContacts();
+  // Résolution par impulsions, puis correction des pénétrations
+  resolveur.resoudreVelocites(data);
+  for (int i = 0; i < 3 && data.getNombreContacts() > 0; i++) {
+    resolveur.resoudrePenetrations(data);
+    genererContacts();
+  }
+}
+
+void draw() {
+  // 4 pas physiques par image à 60 FPS (240 Hz)
+  for (int i = 0; i < 4; i++) etapePhysique();
+
+  background(235);
+  camera(560, -440, 750, 0, -65, -30, 0, 1, 0);
+  lights();
+  // Représentation graphique du sol
+  pushMatrix();
+  rotateX(HALF_PI);
+  rectMode(CENTER);
+  noStroke();
+  fill(190);
+  rect(0, 0, 1200, 1200);
+  rectMode(CORNER);
+  popMatrix();
+  for (Boite b : boites) b.afficher(255);
+  noLights();
+  if (afficherOctree) octree.dessiner();
+
+  // HUD pour contrôles
+  hint(DISABLE_DEPTH_TEST);
+  camera();
+  noStroke();
+  textAlign(LEFT, TOP);
+  textSize(15);
+  text("Espace : Lancer un cube vers le mur", 10, 0);
+  text("R : Reset", 10, 20);
+  text("O : Afficher/Cacher Octree",10, 40);
+  hint(ENABLE_DEPTH_TEST);
+}
+
+void keyPressed() {
+  if (key == ' ') lancer();
+  if (key == 'r' || key == 'R') reinitialiser();
+  if (key == 'o' || key == 'O') afficherOctree = !afficherOctree;
+}
+
+/* 
 //  Paramètres physiques 
 final float GRAVITE = 320;                   // px/s², vers le bas 
 final float MASSE = 2;
@@ -397,3 +499,4 @@ void mouseDragged() {
 void mouseWheel(MouseEvent evenement) {
   cameraDistance = constrain(cameraDistance + evenement.getCount() * 40, 400, 2000);
 }
+*/
