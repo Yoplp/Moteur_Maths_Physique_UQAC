@@ -28,7 +28,11 @@ class CorpsRigide {
 
   CorpsRigide(float masse, Matrix3 tenseurInertieLocal, Vecteur3D position) {
     this.inverseMasse = (masse <= 0) ? 0 : 1 / masse;
-    this.tenseurInverseLocal = tenseurInertieLocal.inverse();
+    this.tenseurInverseLocal = (inverseMasse == 0)
+      ? new Matrix3(0, 0, 0,
+                    0, 0, 0,
+                    0, 0, 0)
+      : tenseurInertieLocal.inverse(); // Si masse nulle on remplace par une matrice nulle pour éviter une exception de inverse()
     this.position = position;
     this.velocite = new Vecteur3D(0, 0, 0);
     this.acceleration = new Vecteur3D(0, 0, 0);
@@ -94,5 +98,38 @@ class CorpsRigide {
 
     //  Les forces ont été consommées par ce pas de temps
     viderAccumulateurs();
+  }
+
+  // Impulsion appliquée directement aux vélocités, sans intégration sur dt
+  void ajouterImpulsionAuPoint(
+    Vecteur3D impulsion,
+    Vecteur3D pointMonde
+  ) {
+    if (inverseMasse <= 0) {
+      return;
+    }
+
+    Vecteur3D r = pointMonde.soustraire(position);
+
+    // Modification de la vélocité linéaire : v' = v + m^-1 * J
+    velocite = velocite.ajouter(
+      impulsion.multiplier(inverseMasse)
+    );
+
+    // Modification de la vélocité angulaire : w' = w + I^-1 * (r × J)
+    rotation = rotation.ajouter(
+      tenseurInverseMonde.mult(
+        r.produitVectoriel(impulsion)
+      )
+    );
+  }
+
+  // Vélocité d'un point du corps dans le repère monde : vC = v + w × r
+  Vecteur3D getVelociteAuPoint(Vecteur3D pointMonde) {
+    Vecteur3D r = pointMonde.soustraire(position);
+
+    return velocite.ajouter(
+      rotation.produitVectoriel(r)
+    );
   }
 }

@@ -9,6 +9,7 @@ class Boite extends Primitive {
     this.rayonSphereEnglobante = demiDimensions.normeEuclidienne();   // sqrt(a² + b² + c²)
   }
   
+  // Sphère englobante centrée sur la position actuelle du corps rigide
   SphereEnglobante getSphere() {
     return new SphereEnglobante(corps.position, rayonSphereEnglobante);
   }
@@ -47,5 +48,24 @@ class Boite extends Primitive {
     vertex(-a, -b, -c); vertex(a, -b, -c); vertex(a, -b, c); vertex(-a, -b, c);
     endShape();
     popMatrix();
+  }
+
+  // Les 3 axes locaux de la boîte dans le repère monde (colonnes de la matrice de rotation)
+  Vecteur3D[] getAxes() {
+    return new Vecteur3D[] {
+      corps.transformation.getAxe(0),
+      corps.transformation.getAxe(1),
+      corps.transformation.getAxe(2)
+    };
+  }
+
+  // Demi-intervalle de projection de la boîte sur un axe unitaire (utilisé par le SAT)
+  float projeterSurAxe(Vecteur3D axe) {
+    Vecteur3D[] axes = getAxes();
+
+    // r = a|n · ux| + b|n · uy| + c|n · uz|
+    return demiDimensions.x * abs(axe.scalaire(axes[0]))
+        + demiDimensions.y * abs(axe.scalaire(axes[1]))
+        + demiDimensions.z * abs(axe.scalaire(axes[2]));
   }
 }
